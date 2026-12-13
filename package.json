@@ -1,0 +1,23 @@
+{
+  "name": "kitchen-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Session 2 of the AI agents training: build a bug-triage agent for Brasserie Orders.",
+  "type": "module",
+  "scripts": {
+    "hello": "tsx src/hello.ts",
+    "selftest": "tsx src/selftest.ts",
+    "lab1": "tsx src/lab1-ask.ts",
+    "lab2": "tsx src/lab2-fix.ts",
+    "lab3": "tsx src/lab3-triage.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "1.0.34"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}
