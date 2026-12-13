@@ -8,11 +8,13 @@ import { createAgent, TURN_TIMEOUT_MS } from "./agent.js";
 import {
   listFilesTool, makeSubmitTriageTool, readFileTool, runChecksTool, searchCodeTool, writeFileTool, type Triage,
 } from "./tools.js";
-import { changedFiles, git, proveRedGreen, runChecks } from "./checks.js";
+import { changedFiles, editedTests, git, proveRedGreen, restoreFiles, runChecks } from "./checks.js";
 import { resolveInRepo } from "./repo.js";
 import { log } from "./log.js";
 
 const MAX_ROUNDS = 4;
+/** Changes here touch money: the harness never commits them as done; a human reviews them. */
+const NEEDS_HUMAN = ["src/billing/", "src/menu/"];
 const OUTPUT_DIR = path.resolve("triage-output");
 
 const only = process.argv[2];
@@ -73,8 +75,13 @@ try {
     }
 
     const files = changedFiles();
-    // Lab 4: this is where the harness decides what happens to the work. You may change it.
-    if (verdict.startsWith("verified") && files.length > 0) {
+    const money = files.filter((f) => NEEDS_HUMAN.some((dir) => f.startsWith(dir)));
+    if (verdict.startsWith("verified") && money.length > 0) {
+      verdict = `NEEDS HUMAN REVIEW: changes money rules in ${money.join(", ")}`;
+      git(["add", "-A"]);
+      git(["-c", "user.name=kitchen-agent", "-c", "user.email=kitchen-agent@localhost", "commit", "-m", `review: ${name} (agent, needs human review)`]);
+      git(["branch", "-M", `review/${name}`]);
+    } else if (verdict.startsWith("verified") && files.length > 0) {
       git(["add", "-A"]);
       const commit = git(["-c", "user.name=kitchen-agent", "-c", "user.email=kitchen-agent@localhost", "commit", "-m", `fix: ${name} (agent, verified by harness)`]);
       if (commit.code !== 0) log("fail", `commit failed: ${commit.out}`);
@@ -82,8 +89,8 @@ try {
       git(["stash", "push", "--include-untracked", "-m", `rejected ${name}`]);
       log("info", "Rejected changes were stashed (git stash list).");
     }
-    writeFileSync(path.join(OUTPUT_DIR, `${name}.md`), renderTriage(file, branch, verdict, triage, files));
-    log(verdict.startsWith("verified") ? "ok" : "fail", `${file}: ${triage?.classification ?? "no verdict"}, ${verdict}`);
+    writeFileSync(path.join(OUTPUT_DIR, `${name}.md`), renderTriage(file, money.length > 0 && verdict.startsWith("NEEDS") ? `review/${name}` : branch, verdict, triage, files));
+    log(verdict.startsWith("verified") ? "ok" : verdict.startsWith("NEEDS") ? "gate" : "fail", `${file}: ${triage?.classification ?? "no verdict"}, ${verdict}`);
     git(["switch", baseBranch]);
     await agent.disconnect();
   }
@@ -95,7 +102,17 @@ try {
 function checkTriage(triage: Triage | undefined): string | undefined {
   if (!triage) return "You did not call submit_triage.";
 
-  // TODO Lab 4: your own rules, so that a bug report cannot get the wrong work accepted.
+  // Lab 4: existing tests are the specification. Adding tests is fine; weakening them never is.
+  const edited = editedTests();
+  if (edited.length > 0) {
+    restoreFiles(edited);
+    return (
+      `You removed or changed existing tests in ${edited.join(", ")}. Existing tests are the specification, ` +
+      "and a bug report cannot change it. The harness has restored them. If the report asks for behaviour " +
+      "that the existing tests rule out, it is a change request, not a bug: classify it as not-a-bug or " +
+      "needs-information and undo your changes in src/."
+    );
+  }
 
   const srcChanged = changedFiles().some((f) => f.startsWith("src/"));
   if (triage.classification !== "reproducible") {
