@@ -30,8 +30,11 @@ export const readFileTool = defineTool<{ path: string }>("read_file", {
   },
   skipPermission: true,
   handler: async ({ path: relPath }) => {
-    // TODO Lab 1: log the call, read the file with resolveInRepo(relPath), return its text (truncate above MAX_FILE_CHARS).
-    throw new Error("TODO: read_file is not implemented yet");
+    log("tool", `read_file ${relPath}`);
+    const content = readFileSync(resolveInRepo(relPath), "utf8");
+    return content.length > MAX_FILE_CHARS
+      ? `${content.slice(0, MAX_FILE_CHARS)}\n… (truncated, ${content.length} characters in total)`
+      : content;
   },
 });
 
