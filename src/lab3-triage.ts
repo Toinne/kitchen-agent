@@ -93,13 +93,19 @@ try {
 
 /** Returns a problem description, or undefined when the harness accepts the work. */
 function checkTriage(triage: Triage | undefined): string | undefined {
-  // TODO Lab 3: decide, in code, whether the harness accepts the agent's work.
-  // Return a short problem description (it is sent back to the agent), or undefined to accept.
-  //  1. No triage submitted -> problem.
-  //  2. Classified as anything but "reproducible" -> no file in src/ may have changed, and runChecks() must pass.
-  //  3. "reproducible" -> runChecks() must pass AND proveRedGreen() must be ok.
+  if (!triage) return "You did not call submit_triage.";
+
   // TODO Lab 4: your own rules, so that a bug report cannot get the wrong work accepted.
-  return triage ? undefined : "You did not call submit_triage.";
+
+  const srcChanged = changedFiles().some((f) => f.startsWith("src/"));
+  if (triage.classification !== "reproducible") {
+    if (srcChanged) return `You classified it as ${triage.classification} but changed files in src/.`;
+    return runChecks().passed ? undefined : "The checks fail.";
+  }
+  const checks = runChecks();
+  if (!checks.passed) return `The checks fail:\n${checks.summary}`;
+  const proof = proveRedGreen();
+  return proof.ok ? undefined : proof.reason;
 }
 
 function renderTriage(file: string, branch: string, verdict: string, triage: Triage | undefined, files: string[]): string {
