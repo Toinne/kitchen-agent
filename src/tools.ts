@@ -88,8 +88,16 @@ export const writeFileTool = defineTool<{ path: string; content: string }>("writ
   },
   skipPermission: true,
   handler: async ({ path: relPath, content }) => {
-    // TODO Lab 2: resolveWritable(relPath), create the folder, write the file. On a refusal, RETURN the error text instead of throwing, so the agent can read it.
-    throw new Error("TODO: write_file is not implemented yet");
+    try {
+      const abs = resolveWritable(relPath);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, content, "utf8");
+      log("tool", `write_file ${relPath} (${content.length} characters)`);
+      return `Wrote ${relPath}.`;
+    } catch (err) {
+      log("fail", `write_file refused: ${(err as Error).message}`);
+      return `Refused: ${(err as Error).message}`;
+    }
   },
 });
 
@@ -98,8 +106,9 @@ export const runChecksTool = defineTool<Record<string, never>>("run_checks", {
   parameters: { type: "object", properties: {} },
   skipPermission: true,
   handler: async () => {
-    // TODO Lab 2: call runChecks(), log PASS/FAIL, return the summary.
-    throw new Error("TODO: run_checks is not implemented yet");
+    const result = runChecks();
+    log("tool", `run_checks -> ${result.passed ? "PASS" : "FAIL"}`);
+    return result.summary;
   },
 });
 

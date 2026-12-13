@@ -35,20 +35,33 @@ try {
     ].join("\n"),
   );
 
-  const prompt =
+  let prompt =
     `Fix this bug.\n<bug-report path="${reportPath}">\n${report}\n</bug-report>\n` +
     "First write a failing test that reproduces it, then fix the code, then run run_checks.";
 
-  // TODO Lab 2: the verification gate. For up to MAX_ROUNDS rounds:
-  //  1. await agent.sendAndWait({ prompt }, TURN_TIMEOUT_MS)
-  //  2. Run the checks YOURSELF with runChecks(). Do not trust what the agent says.
-  //  3. If they pass, also call proveRedGreen(): the new test must fail without the fix.
-  //  4. Both ok -> log("ok", ...) and stop.
-  //     Otherwise set `prompt` to the problem (checks summary or proof reason) and go again.
-  //  5. After the last round: log the summary for a human and set process.exitCode = 1.
-  await agent.sendAndWait({ prompt }, TURN_TIMEOUT_MS);
-  log("gate", "TODO: nothing verified yet. Build the gate.");
-  void [proveRedGreen, MAX_ROUNDS];
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    log("gate", `round ${round}: sending to the agent`);
+    await agent.sendAndWait({ prompt }, TURN_TIMEOUT_MS);
+
+    // The harness verifies. Whatever the agent said, these two checks decide.
+    const checks = runChecks();
+    const proof = checks.passed ? proveRedGreen() : { ok: false, reason: "Checks fail." };
+    if (checks.passed && proof.ok) {
+      log("ok", `VERIFIED in round ${round}. ${proof.reason}`);
+      log("ok", `changed: ${changedFiles().join(", ")}`);
+      break;
+    }
+    log("fail", `round ${round}: ${checks.passed ? proof.reason : "verify fails"}`);
+    if (round === MAX_ROUNDS) {
+      log("gate", "Giving up after the last round. Escalate to a human with this summary:");
+      console.log(checks.summary);
+      process.exitCode = 1;
+      break;
+    }
+    prompt = checks.passed
+      ? `The checks pass, but the harness rejected the work: ${proof.reason} Fix that.`
+      : `The checks still fail. Do not claim success.\n${checks.summary}`;
+  }
 } finally {
   await client.stop();
 }
