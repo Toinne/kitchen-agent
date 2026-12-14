@@ -8,8 +8,8 @@ The one design rule for the afternoon:
 
 > **The harness, not the model, decides when the work is done.**
 
-The agent runs on GitHub Copilot through the [Copilot SDK](https://docs.github.com/en/copilot/how-tos/copilot-sdk/sdk-getting-started)
-(`@github/copilot-sdk`, public preview), so it uses your existing Copilot access. No API key needed.
+The agent runs on GitHub Copilot through the [Microsoft Copilot SDK](https://github.com/microsoft/copilot-sdk)
+(`@microsoft/copilot-sdk` v2), so it uses your existing Copilot access. No API key needed.
 
 ---
 
@@ -80,7 +80,7 @@ Stuck or late? Every lab has a finished state on a branch:
 3. Read the `[tool]` lines. Which files did the agent open before it answered?
    Does the answer quote code it actually read?
 
-**Look at `src/agent.ts`:** `availableTools: ["custom:*"]` switches off Copilot's built-in
+**Look at `src/agent.ts`:** `tools: { availableTools: ["custom:*"] }` switches off Copilot's built-in
 shell and file tools. Without that line, your log would not show everything the agent does.
 
 **Done when:** the agent answers with quotes from files that appear in your log.
@@ -143,6 +143,9 @@ each, starts a fresh session per report and gives the agent a `submit_triage` to
 - Add a second session with another model (`MODEL`) as a judge that scores each diff
   against a five-point rubric before the harness commits.
 - Give the agent `.github/skills/verify-change/SKILL.md` as extra instructions. Does the evidence get better?
+  In `createSession` (`src/agent.ts`), add `skills: { directories: [path.join(REPO, ".github/skills")] }`
+  and add `"skill"` to `availableTools`. Without that tool the agent cannot load the skill, and nothing
+  tells you so.
 
 ---
 

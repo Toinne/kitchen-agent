@@ -12,12 +12,12 @@
     "lab3": "tsx src/lab3-triage.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@github/copilot-sdk": "1.0.34"
-  },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@microsoft/copilot-sdk": "2.0.8"
   }
 }
