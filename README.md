@@ -15,6 +15,8 @@ The agent runs on GitHub Copilot through the [Microsoft Copilot SDK](https://git
 
 ## Setup (13:00, 15 min)
 
+You need Node.js 26 (the current LTS; 24 also works), Git, and a GitHub account with Copilot.
+
 Put both repos next to each other:
 
 ```

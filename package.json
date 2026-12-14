@@ -2,6 +2,9 @@
   "name": "kitchen-agent",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "description": "Session 2 of the AI agents training: build a bug-triage agent for Brasserie Orders.",
   "type": "module",
   "scripts": {
