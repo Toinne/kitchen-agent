@@ -1,5 +1,5 @@
 // The agent's tools: its hands and eyes in the repo.
-import { defineTool } from "@github/copilot-sdk";
+import { defineTool } from "@microsoft/copilot-sdk";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { REPO, resolveInRepo, resolveWritable, toRepoPath } from "./repo.js";
