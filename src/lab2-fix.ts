@@ -1,7 +1,7 @@
 // Lab 2: the verification gate. The harness, not the model, decides when the bug is fixed.
 //   npm run lab2
 //   npm run lab2 -- bug-reports/01-split-bill.md
-import { CopilotClient } from "@github/copilot-sdk";
+import { CopilotClient } from "@microsoft/copilot-sdk";
 import { readFileSync } from "node:fs";
 import { createAgent, TURN_TIMEOUT_MS } from "./agent.js";
 import { listFilesTool, readFileTool, runChecksTool, searchCodeTool, writeFileTool } from "./tools.js";
@@ -21,7 +21,7 @@ const report = readFileSync(resolveInRepo(reportPath), "utf8");
 const baseline = runChecks();
 log("gate", `baseline: verify ${baseline.passed ? "PASS" : "FAIL"}`);
 
-const client = new CopilotClient();
+const client = new CopilotClient({ mode: "coding-agent" });
 try {
   const agent = await createAgent(
     client,
