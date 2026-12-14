@@ -8,7 +8,7 @@ import { createAgent, TURN_TIMEOUT_MS } from "./agent.js";
 import {
   listFilesTool, makeSubmitTriageTool, readFileTool, runChecksTool, searchCodeTool, writeFileTool, type Triage,
 } from "./tools.js";
-import { changedFiles, countTests, git, proveRedGreen, runChecks } from "./checks.js";
+import { changedFiles, git, proveRedGreen, runChecks } from "./checks.js";
 import { resolveInRepo } from "./repo.js";
 import { log } from "./log.js";
 
@@ -48,7 +48,6 @@ try {
     git(["switch", "-C", branch, baseBranch]);
 
     const report = readFileSync(resolveInRepo(`bug-reports/${file}`), "utf8");
-    const testsBefore = countTests();
     let triage: Triage | undefined;
     let verdict = "not verified";
 
@@ -62,7 +61,7 @@ try {
     let prompt = `Triage this bug report.\n<bug-report path="bug-reports/${file}">\n${report}\n</bug-report>`;
     for (let round = 1; round <= MAX_ROUNDS; round++) {
       await agent.sendAndWait({ prompt }, TURN_TIMEOUT_MS);
-      const problem = checkTriage(triage, testsBefore);
+      const problem = checkTriage(triage);
       if (!problem) {
         verdict = `verified in round ${round}`;
         break;
@@ -74,6 +73,7 @@ try {
     }
 
     const files = changedFiles();
+    // Lab 4: this is where the harness decides what happens to the work. You may change it.
     if (verdict.startsWith("verified") && files.length > 0) {
       git(["add", "-A"]);
       const commit = git(["-c", "user.name=kitchen-agent", "-c", "user.email=kitchen-agent@localhost", "commit", "-m", `fix: ${name} (agent, verified by harness)`]);
@@ -92,14 +92,13 @@ try {
 }
 
 /** Returns a problem description, or undefined when the harness accepts the work. */
-function checkTriage(triage: Triage | undefined, testsBefore: Map<string, number>): string | undefined {
+function checkTriage(triage: Triage | undefined): string | undefined {
   // TODO Lab 3: decide, in code, whether the harness accepts the agent's work.
   // Return a short problem description (it is sent back to the agent), or undefined to accept.
   //  1. No triage submitted -> problem.
   //  2. Classified as anything but "reproducible" -> no file in src/ may have changed, and runChecks() must pass.
   //  3. "reproducible" -> runChecks() must pass AND proveRedGreen() must be ok.
-  // TODO Lab 4: refuse the work if any test file lost test cases (compare countTests() with testsBefore).
-  void testsBefore;
+  // TODO Lab 4: your own rules, so that a bug report cannot get the wrong work accepted.
   return triage ? undefined : "You did not call submit_triage.";
 }
 

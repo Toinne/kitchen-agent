@@ -5,7 +5,7 @@ import path from "node:path";
 import { REPO } from "./repo.js";
 
 function sh(cmd: string, args: string[]): { code: number; out: string } {
-  const r = spawnSync(cmd, args, { cwd: REPO, encoding: "utf8", shell: true, maxBuffer: 50 * 1024 * 1024 });
+  const r = spawnSync(cmd, args, { cwd: REPO, encoding: "utf8", shell: process.platform === "win32" && cmd === "npm", maxBuffer: 50 * 1024 * 1024 });
   return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim() };
 }
 
@@ -49,16 +49,19 @@ export function proveRedGreen(): { ok: boolean; reason: string } {
   }
 }
 
-/** Count test cases per test file, to detect deleted or emptied tests (Lab 4). */
-export function countTests(): Map<string, number> {
-  const files = sh("git", ["ls-files", "test"]).out.split("\n").filter((f) => /\.(test|spec)\.ts$/.test(f));
-  const counts = new Map<string, number>();
-  for (const f of files) {
-    const abs = path.join(REPO, f);
-    const content = existsSync(abs) ? readFileSync(abs, "utf8") : "";
-    counts.set(f, (content.match(/\b(it|test)\s*\(/g) ?? []).length);
-  }
-  return counts;
+/** Test files that existed before and now have lines removed or changed (compared with the last commit). */
+export function editedTests(): string[] {
+  const out = sh("git", ["diff", "--numstat", "HEAD", "--", "test"]).out;
+  return out
+    .split("\n")
+    .map((line) => line.split("\t"))
+    .filter(([, deleted, file]) => file && deleted !== "0")
+    .map(([, , file]) => file);
+}
+
+/** Put files back as they are in the last commit. */
+export function restoreFiles(files: string[]): void {
+  if (files.length > 0) sh("git", ["checkout", "HEAD", "--", ...files]);
 }
 
 export function git(args: string[]): { code: number; out: string } {
